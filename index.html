@@ -346,18 +346,60 @@ function remove(id) {
   save(); render(); syncSoon();
 }
 
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  document.getElementById('toast-msg').textContent = msg;
-  t.classList.add('show');
+const TOAST_MS = 7000;
+const toastEl = document.getElementById('toast');
+function hideToast() {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  toastEl.classList.remove('show');
+  toastEl.style.transition = ''; toastEl.style.transform = ''; toastEl.style.opacity = '';
+}
+function showToast(msg) {
+  document.getElementById('toast-msg').textContent = msg;
+  toastEl.style.transition = ''; toastEl.style.transform = ''; toastEl.style.opacity = '';
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, TOAST_MS);
 }
 document.getElementById('undo').onclick = () => {
   if (lastAdded) remove(lastAdded);
   lastAdded = null;
-  document.getElementById('toast').classList.remove('show');
+  hideToast();
 };
+// swipe the toast left, right or down to dismiss it (timer pauses while touching)
+let sw = null;
+toastEl.addEventListener('touchstart', (e) => {
+  if (e.target.closest('button')) return;
+  const p = e.touches[0]; sw = { x: p.clientX, y: p.clientY, dx: 0, dy: 0 };
+  clearTimeout(toastTimer); toastEl.style.transition = 'none';
+}, { passive: true });
+toastEl.addEventListener('touchmove', (e) => {
+  if (!sw) return;
+  const p = e.touches[0]; sw.dx = p.clientX - sw.x; sw.dy = Math.max(0, p.clientY - sw.y);
+  const horiz = Math.abs(sw.dx) > sw.dy;
+  toastEl.style.transform = horiz ? `translateX(${sw.dx}px)` : `translateY(${sw.dy}px)`;
+  toastEl.style.opacity = String(1 - Math.min(1, (horiz ? Math.abs(sw.dx) / 160 : sw.dy / 80)) * 0.7);
+  e.preventDefault();
+}, { passive: false });
+toastEl.addEventListener('touchend', () => {
+  if (!sw) return;
+  const horiz = Math.abs(sw.dx) > sw.dy, far = horiz ? Math.abs(sw.dx) > 70 : sw.dy > 30;
+  toastEl.style.transition = 'transform .2s ease, opacity .2s ease';
+  if (far) {
+    toastEl.style.transform = horiz ? `translateX(${sw.dx > 0 ? 120 : -120}vw)` : 'translateY(200%)';
+    toastEl.style.opacity = '0';
+    setTimeout(() => {
+      // park it off-screen without animating, then restore normal styles
+      clearTimeout(toastTimer);
+      toastEl.style.transition = 'none'; toastEl.classList.remove('show'); toastEl.style.transform = '';
+      requestAnimationFrame(() => requestAnimationFrame(() => { toastEl.style.opacity = ''; toastEl.style.transition = ''; }));
+    }, 200);
+  } else {
+    toastEl.style.transform = ''; toastEl.style.opacity = '';
+    toastTimer = setTimeout(hideToast, TOAST_MS / 2);
+  }
+  sw = null;
+});
+toastEl.addEventListener('touchcancel', () => { if (sw) { sw = null; toastEl.style.transform = ''; toastEl.style.opacity = ''; toastTimer = setTimeout(hideToast, TOAST_MS / 2); } });
 
 function render() {
   const byDay = totalsByDay();
