@@ -118,8 +118,9 @@
   .fab.s { background: var(--squat); color: #1a0d06; }
   .fab { display: grid; place-items: center; padding: 0; }
   .fab-icon { width: 40px; height: 40px; display: block; pointer-events: none; color: #fff; }
-  .fab-icon path { fill: currentColor; }
-  .fab-icon.wide { width: 44px; height: 44px; }   /* solid white figure */
+  .fab-icon path { fill: currentColor; }   /* solid white figure */
+  .fab-icon.wide { width: 44px; height: 44px; }
+  .fab.s .fab-icon { transform: translateX(4px); }   /* squat figure: nudge right */
 
   /* Bottom sheet */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 30; }
