@@ -57,8 +57,8 @@ const paths = A.map((p, i) => {
   return { cls: p.cls, name: names[i], da, db };
 });
 
-// timing: 2s move (stand → squat → stand) + 1s rest = 3s loop, like the Lordicon preview
-const dur = '3s';
+// timing: 2s loop (same as the pushup icon): down 0.6s, hold 0.2s, up 0.54s, rest 0.66s
+const dur = '2s';
 const keyTimes = '0;0.3;0.4;0.67;1';           // down, hold at bottom, up, rest
 const spline = '0.45 0 0.55 1';                // ease-in-out
 const keySplines = [spline, '0 0 1 1', spline, '0 0 1 1'].join(';');
@@ -73,7 +73,7 @@ const thighFill = { cls: 'fill-only', name: 'thigh fill', da: join(thigh.da), db
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 430" width="430" height="430" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="12.04">
   <!-- Squat: two frames of a Lordicon Lottie icon, baked to absolute coordinates and morphed with SMIL.
-       Loop: 3s = squat down + hold + stand up (2s) + rest (1s). -->
+       Loop: 2s = squat down + hold + stand up + rest. -->
   <path class="fill-only" stroke="none" d="${thighFill.da}"><!-- thigh fill -->
     ${anim(thighFill)}
   </path>
