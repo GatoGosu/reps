@@ -64,9 +64,19 @@ const spline = '0.45 0 0.55 1';                // ease-in-out
 const keySplines = [spline, '0 0 1 1', spline, '0 0 1 1'].join(';');
 const anim = (p) => `<animate attributeName="d" dur="${dur}" repeatCount="indefinite" calcMode="spline" keyTimes="${keyTimes}" keySplines="${keySplines}" values="${[p.da, p.db, p.db, p.da, p.da].join(';')}"/>`;
 
+// Thigh fill: the thigh is two separate lines (back + front). Join them into one closed shape
+// (back line, then front line, close) so a solid/filled icon has no gap. Invisible by default
+// (class "fill-only"); give it fill to use it.
+const thigh = paths.find(p => p.name === 'thigh');
+const join = (d) => d.replace(/ ?M(?=-?\d)/g, (m, off) => off === 0 ? 'M' : ' L') + 'z';
+const thighFill = { cls: 'fill-only', name: 'thigh fill', da: join(thigh.da), db: join(thigh.db) };
+
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 430" width="430" height="430" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="12.04">
   <!-- Squat: two frames of a Lordicon Lottie icon, baked to absolute coordinates and morphed with SMIL.
        Loop: 3s = squat down + hold + stand up (2s) + rest (1s). -->
+  <path class="fill-only" stroke="none" d="${thighFill.da}"><!-- thigh fill -->
+    ${anim(thighFill)}
+  </path>
 ${paths.map(p => `  <path class="${p.cls}" stroke="${p.cls === 'primary' ? '#121331' : '#08a88a'}" d="${p.da}"><!-- ${p.name} -->
     ${anim(p)}
   </path>`).join('\n')}
