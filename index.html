@@ -132,16 +132,23 @@
     box-shadow: 0 -10px 40px rgba(0,0,0,.5);
   }
   .sheet.open { transform: translateY(0); }
-  .sheet.kb { padding-bottom: 12px; }   /* keyboard open: no home-indicator gap needed */
   .grab { width: 40px; height: 5px; border-radius: 99px; background: #3d404a; margin: 0 auto 12px; }
   .sheet-title { font-weight: 700; font-size: 17px; margin-bottom: 10px; }
-  .sheet input {
-    width: 100%; font: 700 56px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; text-align: center; letter-spacing: -1px;
-    background: var(--card2); color: var(--text); border: 2px solid transparent; border-radius: 16px; padding: 14px 10px; margin-bottom: 12px;
-    font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; outline: none; caret-color: var(--accent);
+  /* number display (not a real input → no iPhone keyboard or its toolbar) */
+  .num {
+    display: flex; justify-content: center; align-items: center; height: 88px; margin-bottom: 12px;
+    font: 700 56px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums;
+    background: var(--card2); border: 2px solid var(--accent); border-radius: 16px;
   }
-  .sheet input:focus { border-color: var(--accent); }
-  .sheet input::placeholder { color: #4a4e5a; }
+  .num.empty .val { color: #4a4e5a; }
+  .num .caret { width: 3px; height: 52px; margin-left: 4px; border-radius: 2px; background: var(--accent); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  /* custom keypad */
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .pad button { height: 54px; border-radius: 14px; background: #2b2e38; font-size: 26px; font-weight: 500; transition: transform .06s, background .1s; }
+  .pad button:active { transform: scale(.95); background: #3a3e4a; }
+  .pad .fn { background: transparent; color: var(--muted); font-size: 20px; }
+  .pad .fn:active { background: var(--card2); }
   .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .quick button { height: 60px; border-radius: 14px; background: var(--card2); font-size: 20px; font-weight: 700; transition: transform .08s; }
   .quick button:active { transform: scale(.94); }
@@ -229,12 +236,18 @@
 <div class="sheet" id="sheet" role="dialog" aria-modal="true">
   <div class="grab" id="sheet-grab"></div>
   <div class="sheet-title" id="sheet-title"></div>
-  <input id="sheet-n" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" maxlength="4">
+  <div class="num empty" id="sheet-n" role="status" aria-live="polite"><span class="val">0</span><span class="caret"></span></div>
   <div class="quick">
     <button data-q="1">+1</button>
     <button data-q="5">+5</button>
     <button data-q="10">+10</button>
     <button class="ok" id="sheet-ok" aria-label="Save">✓</button>
+  </div>
+  <div class="pad" id="pad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="C" class="fn" aria-label="Clear">C</button><button data-k="0">0</button><button data-k="B" class="fn" aria-label="Delete">⌫</button>
   </div>
 </div>
 
@@ -473,25 +486,46 @@ function render() {
 // ── FABs + bottom sheet ──────────────────────────────────────────────────────
 const sheet = document.getElementById('sheet'), sheetBg = document.getElementById('sheet-bg');
 const sheetN = document.getElementById('sheet-n'), sheetOk = document.getElementById('sheet-ok');
-let sheetEx = null;
-const sheetVal = () => parseInt(sheetN.value.replace(/\D/g, ''), 10) || 0;
-const sheetSync = () => { sheetOk.disabled = sheetVal() < 1; };
+let sheetEx = null, sheetStr = '';                 // the number being entered, as digits
+const sheetVal = () => parseInt(sheetStr, 10) || 0;
+function sheetSync() {
+  sheetN.querySelector('.val').textContent = sheetStr || '0';
+  sheetN.classList.toggle('empty', !sheetStr);
+  sheetOk.disabled = sheetVal() < 1;
+}
+function setSheet(n) { sheetStr = n > 0 ? String(Math.min(9999, n)) : ''; sheetSync(); }
 
 function openSheet(ex) {
   sheetEx = ex;
   const x = EX.find(e => e.id === ex);
   sheet.className = 'sheet ' + x.cls;
   document.getElementById('sheet-title').textContent = 'Add ' + x.name.toLowerCase();
-  sheetN.value = ''; sheetSync();
+  setSheet(0);
   requestAnimationFrame(() => { sheet.classList.add('open'); sheetBg.classList.add('open'); });
   document.getElementById('fabs').classList.add('hide');
 }
 function closeSheet() {
-  sheetN.blur();
-  sheet.classList.remove('open', 'kb'); sheetBg.classList.remove('open');
-  sheet.style.bottom = '0px';
+  sheet.classList.remove('open'); sheetBg.classList.remove('open');
   document.getElementById('fabs').classList.remove('hide');
 }
+function padKey(k) {
+  if (k === 'C') setSheet(0);
+  else if (k === 'B') { sheetStr = sheetStr.slice(0, -1); sheetSync(); }
+  else if (/^\d$/.test(k) && sheetStr.length < 4 && !(k === '0' && !sheetStr)) { sheetStr += k; sheetSync(); }
+}
+document.getElementById('pad').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-k]'); if (b) padKey(b.dataset.k);
+});
+// hardware keyboard (desktop / iPad with keyboard)
+document.addEventListener('keydown', (e) => {
+  if (!sheet.classList.contains('open')) return;
+  if (/^\d$/.test(e.key)) padKey(e.key);
+  else if (e.key === 'Backspace') padKey('B');
+  else if (e.key === 'Enter') sheetOk.click();
+  else if (e.key === 'Escape') closeSheet();
+  else return;
+  e.preventDefault();
+});
 document.getElementById('fabs').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-open]'); if (b) openSheet(b.dataset.open);
 });
@@ -500,32 +534,12 @@ document.getElementById('sheet-grab').addEventListener('click', closeSheet);
 // quick buttons add to the number in the field (tap +10 twice = 20)
 sheet.querySelector('.quick').addEventListener('click', (ev) => {
   const q = ev.target.closest('[data-q]'); if (!q) return;
-  sheetN.value = Math.min(9999, sheetVal() + Number(q.dataset.q)); sheetSync();
+  setSheet(sheetVal() + Number(q.dataset.q));
 });
-sheetN.addEventListener('input', () => { sheetN.value = sheetN.value.replace(/\D/g, '').slice(0, 4); sheetSync(); });
-sheetN.addEventListener('focus', () => setTimeout(() => sheetN.select(), 0));
-sheetN.addEventListener('keydown', (e) => { if (e.key === 'Enter') sheetOk.click(); if (e.key === 'Escape') closeSheet(); });
-// keep the input focused (keyboard up) when tapping quick buttons while typing
-sheet.querySelector('.quick').addEventListener('mousedown', (e) => { if (document.activeElement === sheetN) e.preventDefault(); });
-sheet.querySelector('.quick').addEventListener('touchstart', (e) => {
-  if (document.activeElement === sheetN && e.target.closest('button')) { e.preventDefault(); e.target.closest('button').click(); }
-}, { passive: false });
 sheetOk.addEventListener('click', () => {
   const n = sheetVal(); if (n < 1) return;
   add(sheetEx, n); closeSheet();
 });
-// lift the sheet above the on-screen keyboard (iOS keeps fixed elements behind it otherwise)
-function placeSheet() {
-  const vv = window.visualViewport; if (!vv || !sheet.classList.contains('open')) return;
-  const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-  sheet.style.bottom = kb + 'px';
-  sheet.classList.toggle('kb', kb > 80);
-}
-if (window.visualViewport) {
-  visualViewport.addEventListener('resize', placeSheet);
-  visualViewport.addEventListener('scroll', placeSheet);
-}
-sheetN.addEventListener('blur', () => setTimeout(placeSheet, 50));
 
 document.getElementById('log').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-del]'); if (!b) return;
