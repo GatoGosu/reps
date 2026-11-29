@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Reps</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reps">
+<meta name="theme-color" content="#0e0f13">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0e0f13;
+    --card: #181a21;
+    --card2: #22252e;
+    --text: #f2f3f5;
+    --muted: #8b8f9a;
+    --push: #ff7a45;
+    --squat: #4cc2ff;
+    --ok: #46d17a;
+    --danger: #ff5c5c;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    max-width: 520px; margin: 0 auto;
+    -webkit-user-select: none; user-select: none;
+    touch-action: manipulation;
+  }
+  header { display: flex; justify-content: space-between; align-items: flex-end; margin: 4px 2px 14px; }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -0.5px; }
+  .date { color: var(--muted); font-size: 14px; }
+  .streak { text-align: right; font-size: 13px; color: var(--muted); }
+  .streak b { display: block; font-size: 22px; color: var(--text); }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .ex-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .ex-name { font-weight: 600; font-size: 17px; }
+  .ex-goal { color: var(--muted); font-size: 14px; }
+  .count { font-size: 64px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 8px 0 10px; font-variant-numeric: tabular-nums; }
+  .count small { font-size: 18px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .bar { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .bar > i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .25s ease; }
+  .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .btns button {
+    background: var(--card2); border-radius: 14px; height: 56px; font-size: 20px; font-weight: 600;
+    transition: transform .08s ease, background .15s;
+  }
+  .btns button:active { transform: scale(.94); }
+  .push .count, .push .accent { color: var(--push); }
+  .push .bar > i { background: var(--push); }
+  .push .btns button.main { background: var(--push); color: #1a0d06; }
+  .squat .count, .squat .accent { color: var(--squat); }
+  .squat .bar > i { background: var(--squat); }
+  .squat .btns button.main { background: var(--squat); color: #04141d; }
+  .done-badge { color: var(--ok); font-size: 13px; font-weight: 600; margin-left: 6px; }
+
+  h2 { font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; margin: 22px 4px 8px; }
+  .chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 130px; }
+  .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .stack { width: 100%; max-width: 30px; display: flex; flex-direction: column-reverse; border-radius: 6px; overflow: hidden; background: var(--card2); min-height: 4px; }
+  .stack i { display: block; }
+  .stack .p { background: var(--push); }
+  .stack .s { background: var(--squat); }
+  .day span { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .day.today span { color: var(--text); font-weight: 700; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--card2); border-radius: 14px; padding: 12px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 13px; font-weight: 500; color: var(--muted); }
+
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log li { display: flex; align-items: center; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--card2); font-size: 15px; }
+  .log li:last-child { border-bottom: 0; }
+  .log .t { color: var(--muted); font-size: 13px; margin-right: 10px; font-variant-numeric: tabular-nums; }
+  .log .del { background: none; color: var(--muted); font-size: 20px; padding: 0 6px; }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 8px; }
+
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+  .row input { width: 90px; background: var(--card2); color: var(--text); border: 0; border-radius: 10px; padding: 10px; font: inherit; text-align: right; -webkit-user-select: text; user-select: text; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .actions button, .actions label { background: var(--card2); border-radius: 12px; padding: 12px; text-align: center; font-size: 15px; display: block; }
+  .actions .danger { color: var(--danger); grid-column: span 2; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translate(-50%, 140%);
+    background: #2c2f39; padding: 12px 14px 12px 18px; border-radius: 14px; display: flex; gap: 16px; align-items: center;
+    box-shadow: 0 8px 30px rgba(0,0,0,.4); transition: transform .25s ease; font-size: 15px; white-space: nowrap; z-index: 10;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast button { background: none; color: var(--squat); font-weight: 600; }
+
+  dialog { background: var(--card); color: var(--text); border: 0; border-radius: var(--radius); padding: 20px; width: min(320px, 90vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog input { width: 100%; font-size: 32px; text-align: center; background: var(--card2); color: var(--text); border: 0; border-radius: 12px; padding: 12px; margin: 12px 0; -webkit-user-select: text; user-select: text; }
+  dialog .dbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  dialog .dbtns button { background: var(--card2); border-radius: 12px; padding: 12px; font-weight: 600; }
+  dialog .dbtns .go { background: var(--ok); color: #05210f; }
+
+  .sync { display: inline-block; font-size: 12px; color: var(--muted); background: var(--card); border-radius: 99px; padding: 3px 9px; margin-top: 6px; }
+  .sync.ok { color: var(--ok); }
+  .sync.err { color: var(--danger); }
+  .acct p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .acct input { width: 100%; background: var(--card2); color: var(--text); border: 0; border-radius: 12px; padding: 12px; font: inherit; margin-bottom: 8px; -webkit-user-select: text; user-select: text; }
+  .acct button { width: 100%; background: var(--squat); color: #04141d; border-radius: 12px; padding: 12px; font-weight: 600; margin-bottom: 8px; }
+  .acct button.sec { background: var(--card2); color: var(--text); font-weight: 500; }
+  .acct .msg { font-size: 13px; color: var(--muted); min-height: 1em; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="date" id="date"></div>
+    <h1>Today</h1>
+  </div>
+  <div class="streak"><b id="streak">0🔥</b>day streak<br><span class="sync" id="sync">local only</span></div>
+</header>
+
+<div id="cards"></div>
+
+<h2>Last 7 days</h2>
+<div class="card">
+  <div class="chart" id="chart"></div>
+  <div class="legend"><span><i style="background:var(--push)"></i>Pushups</span><span><i style="background:var(--squat)"></i>Squats</span></div>
+</div>
+
+<h2>Stats</h2>
+<div class="card stats" id="stats"></div>
+
+<h2>Today's sets</h2>
+<div class="card"><ul class="log" id="log"></ul></div>
+
+<h2>Cloud sync</h2>
+<div class="card acct" id="acct">
+  <div id="acct-out">
+    <p>Sign in to back up and sync your reps. First time? Type an email + new password and tap "Create account".</p>
+    <form id="login-form" onsubmit="return false">
+      <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="Email">
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password (min 6 characters)">
+      <button id="signin" type="submit">Sign in</button>
+      <button id="signup" type="button" class="sec">Create account</button>
+    </form>
+  </div>
+  <div id="acct-in" hidden>
+    <p>Signed in as <b id="acct-email"></b></p>
+    <button class="sec" id="sync-now">Sync now</button>
+    <button class="sec" id="signout">Sign out</button>
+  </div>
+  <div class="msg" id="acct-msg"></div>
+</div>
+
+<h2>Settings</h2>
+<div class="card">
+  <div class="row"><span>Daily pushup goal</span><input id="goal-pushups" type="number" inputmode="numeric" min="0"></div>
+  <div class="row"><span>Daily squat goal</span><input id="goal-squats" type="number" inputmode="numeric" min="0"></div>
+  <div class="actions">
+    <button id="export">Export backup</button>
+    <label>Import backup<input id="import" type="file" accept="application/json,.json" hidden></label>
+    <button class="danger" id="reset">Delete all data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toast-msg"></span><button id="undo">Undo</button></div>
+
+<dialog id="custom">
+  <div id="custom-title" style="font-weight:600"></div>
+  <input id="custom-n" type="number" inputmode="numeric" min="1" placeholder="0">
+  <div class="dbtns"><button id="custom-cancel">Cancel</button><button class="go" id="custom-ok">Add</button></div>
+</dialog>
+
+<script>
+// ── Supabase config: paste from Supabase → Project Settings → API ──────────
+const SUPABASE_URL = 'https://ytcmuskhkgyjphoiatij.supabase.co';       // e.g. https://abcdefgh.supabase.co
+const SUPABASE_ANON_KEY = 'sb_publishable_F6ERcoEpjIv4QFcibzM-aw_WNGuJSep';  // the "publishable" key, sb_publishable_… (safe to be public)
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
+<script>
+const KEY = 'reps.v1';
+const EX = [
+  { id: 'pushups', name: 'Pushups', cls: 'push' },
+  { id: 'squats',  name: 'Squats',  cls: 'squat' },
+];
+
+// pending = changes not yet sent to the cloud: up = entry ids to upload, del = ids to delete, goals = goals changed
+const emptyPending = () => ({ up: [], del: [], goals: false });
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.entries)) return {
+      goals: { pushups: 50, squats: 50, ...d.goals }, entries: d.entries,
+      pending: { ...emptyPending(), ...d.pending },
+    };
+  } catch (e) {}
+  return { goals: { pushups: 50, squats: 50 }, entries: [], pending: emptyPending() };
+}
+let db = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Could not save: ' + e.message); } }
+
+const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const todayKey = () => dayKey(Date.now());
+
+function totalsByDay() {
+  const m = {};
+  for (const e of db.entries) {
+    const k = dayKey(e.t);
+    m[k] ??= { pushups: 0, squats: 0 };
+    m[k][e.ex] += e.n;
+  }
+  return m;
+}
+
+function streak(byDay) {
+  // A day counts if any reps were logged. Today not counting yet doesn't break the streak.
+  let n = 0; const d = new Date();
+  const has = (dt) => { const t = byDay[dayKey(dt)]; return t && (t.pushups + t.squats) > 0; };
+  if (!has(d)) d.setDate(d.getDate() - 1);
+  while (has(d)) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+let lastAdded = null, toastTimer = null;
+function add(ex, n) {
+  n = Math.round(Number(n));
+  if (!n || n < 1) return;
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), ex, n };
+  db.entries.push(e); db.pending.up.push(e.id); save(); render();
+  lastAdded = e.id;
+  showToast(`+${n} ${EX.find(x => x.id === ex).name.toLowerCase()}`);
+  syncSoon();
+}
+function remove(id) {
+  db.entries = db.entries.filter(e => e.id !== id);
+  if (db.pending.up.includes(id)) db.pending.up = db.pending.up.filter(x => x !== id); // never uploaded
+  else db.pending.del.push(id);
+  save(); render(); syncSoon();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+document.getElementById('undo').onclick = () => {
+  if (lastAdded) remove(lastAdded);
+  lastAdded = null;
+  document.getElementById('toast').classList.remove('show');
+};
+
+function render() {
+  const byDay = totalsByDay();
+  const today = byDay[todayKey()] || { pushups: 0, squats: 0 };
+
+  document.getElementById('date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  document.getElementById('streak').textContent = streak(byDay) + '🔥';
+
+  // Exercise cards
+  document.getElementById('cards').innerHTML = EX.map(x => {
+    const c = today[x.id], g = db.goals[x.id] || 0;
+    const pct = g ? Math.min(100, c / g * 100) : 0;
+    return `<div class="card ${x.cls}">
+      <div class="ex-top"><span class="ex-name">${x.name}${g && c >= g ? '<span class="done-badge">✓ goal</span>' : ''}</span>
+      <span class="ex-goal">${g ? `goal ${g}` : ''}</span></div>
+      <div class="count">${c}${g ? ` <small>/ ${g}</small>` : ''}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="btns">
+        <button data-ex="${x.id}" data-n="1">+1</button>
+        <button data-ex="${x.id}" data-n="5">+5</button>
+        <button data-ex="${x.id}" data-n="10" class="main">+10</button>
+        <button data-ex="${x.id}" data-n="custom">#</button>
+      </div></div>`;
+  }).join('');
+
+  // 7-day chart
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+  const vals = days.map(d => byDay[dayKey(d)] || { pushups: 0, squats: 0 });
+  const max = Math.max(1, ...vals.map(v => v.pushups + v.squats));
+  document.getElementById('chart').innerHTML = days.map((d, i) => {
+    const v = vals[i], tot = v.pushups + v.squats;
+    const h = tot ? Math.max(6, tot / max * 100) : 4;
+    return `<div class="day ${i === 6 ? 'today' : ''}">
+      <div class="stack" style="height:${h}%">${tot ? `<i class="p" style="flex:${v.pushups}"></i><i class="s" style="flex:${v.squats}"></i>` : ''}</div>
+      <span>${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>`;
+  }).join('');
+
+  // Stats
+  const week = vals.reduce((a, v) => ({ pushups: a.pushups + v.pushups, squats: a.squats + v.squats }), { pushups: 0, squats: 0 });
+  const all = db.entries.reduce((a, e) => (a[e.ex] += e.n, a), { pushups: 0, squats: 0 });
+  const best = (ex) => Math.max(0, ...Object.values(byDay).map(v => v[ex]));
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="k">Pushups · 7 days</div><div class="v accent" style="color:var(--push)">${week.pushups}</div></div>
+    <div class="stat"><div class="k">Squats · 7 days</div><div class="v" style="color:var(--squat)">${week.squats}</div></div>
+    <div class="stat"><div class="k">Pushups · all time</div><div class="v">${all.pushups} <small>best day ${best('pushups')}</small></div></div>
+    <div class="stat"><div class="k">Squats · all time</div><div class="v">${all.squats} <small>best day ${best('squats')}</small></div></div>`;
+
+  // Today's log
+  const tk = todayKey();
+  const todays = db.entries.filter(e => dayKey(e.t) === tk).sort((a, b) => b.t - a.t);
+  document.getElementById('log').innerHTML = todays.length ? todays.map(e => `<li>
+      <span><span class="t">${new Date(e.t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>${e.n} ${EX.find(x => x.id === e.ex).name.toLowerCase()}</span>
+      <button class="del" data-del="${e.id}" aria-label="Delete">×</button></li>`).join('')
+    : '<li class="empty">Nothing yet today. Drop and give me ten.</li>';
+
+  document.getElementById('goal-pushups').value = db.goals.pushups;
+  document.getElementById('goal-squats').value = db.goals.squats;
+}
+
+// Events
+const dlg = document.getElementById('custom');
+let customEx = null;
+document.getElementById('cards').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-ex]'); if (!b) return;
+  if (b.dataset.n === 'custom') {
+    customEx = b.dataset.ex;
+    document.getElementById('custom-title').textContent = 'Add ' + EX.find(x => x.id === customEx).name.toLowerCase();
+    const inp = document.getElementById('custom-n'); inp.value = '';
+    dlg.showModal(); setTimeout(() => inp.focus(), 50);
+  } else add(b.dataset.ex, b.dataset.n);
+});
+document.getElementById('custom-ok').onclick = () => { add(customEx, document.getElementById('custom-n').value); dlg.close(); };
+document.getElementById('custom-cancel').onclick = () => dlg.close();
+document.getElementById('custom-n').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('custom-ok').click(); });
+
+document.getElementById('log').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-del]'); if (!b) return;
+  if (confirm('Delete this set?')) remove(b.dataset.del);
+});
+
+for (const ex of ['pushups', 'squats']) {
+  document.getElementById('goal-' + ex).addEventListener('change', (e) => {
+    db.goals[ex] = Math.max(0, Math.round(Number(e.target.value) || 0)); db.pending.goals = true; save(); render(); syncSoon();
+  });
+}
+
+document.getElementById('export').onclick = async () => {
+  const json = JSON.stringify(db, null, 1);
+  const name = `reps-backup-${todayKey()}.json`;
+  const file = new File([json], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+};
+document.getElementById('import').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.entries)) throw new Error('not a backup file');
+    if (!confirm(`Add ${d.entries.length} sets from backup? (Sets already here are kept, duplicates skipped.)`)) return;
+    const have = new Set(db.entries.map(x => x.id));
+    for (const x of d.entries) if (x && x.id && !have.has(x.id) && (x.ex === 'pushups' || x.ex === 'squats') && x.n > 0) {
+      db.entries.push({ id: String(x.id), t: Number(x.t), ex: x.ex, n: Math.round(x.n) });
+      db.pending.up.push(String(x.id));
+    }
+    if (d.goals) { db.goals = { ...db.goals, ...d.goals }; db.pending.goals = true; }
+    save(); render(); syncSoon();
+  } catch (err) { alert('Import failed: ' + err.message); }
+  e.target.value = '';
+});
+document.getElementById('reset').onclick = () => {
+  if (confirm('Delete ALL data, also from the cloud if signed in? This cannot be undone.') && confirm('Really sure?')) {
+    for (const e of db.entries) if (!db.pending.up.includes(e.id)) db.pending.del.push(e.id);
+    db.entries = []; db.pending.up = []; save(); render(); syncSoon();
+  }
+};
+
+// ── Cloud sync (Supabase) ───────────────────────────────────────────────────
+const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reps.auth' } })
+  : null;
+let user = null, syncing = false, syncAgain = false, syncTimer = null;
+const $ = (id) => document.getElementById(id);
+
+function setSync(text, cls = '') { const s = $('sync'); s.textContent = text; s.className = 'sync ' + cls; }
+function acctMsg(t) { $('acct-msg').textContent = t || ''; }
+
+function showAcct() {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) { $('acct').innerHTML = '<p>Cloud sync not configured yet (Supabase URL/key missing in index.html).</p>'; setSync('local only'); return; }
+  if (!sb) { setSync('offline', ''); acctMsg('Could not load sync library — are you offline? Your reps are still saved on this phone.'); $('acct-out').hidden = true; return; }
+  $('acct-out').hidden = !!user; $('acct-in').hidden = !user;
+  if (user) $('acct-email').textContent = user.email;
+  else setSync('not signed in');
+}
+
+function syncSoon(delay = 400) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, delay); }
+
+async function sync() {
+  if (!sb || !user) return;
+  if (syncing) { syncAgain = true; return; }
+  if (!navigator.onLine) { setSync('offline · will sync'); return; }
+  syncing = true; setSync('syncing…');
+  try {
+    // 1. push local changes (snapshot so changes made meanwhile aren't lost)
+    const up = [...db.pending.up], del = [...db.pending.del], goalsDirty = db.pending.goals;
+    if (up.length) {
+      const rows = db.entries.filter(e => up.includes(e.id)).map(({ id, t, ex, n }) => ({ id, t, ex, n }));
+      if (rows.length) { const { error } = await sb.from('entries').upsert(rows); if (error) throw error; }
+    }
+    if (del.length) { const { error } = await sb.from('entries').delete().in('id', del); if (error) throw error; }
+    if (goalsDirty) { const { error } = await sb.from('settings').upsert({ user_id: user.id, goals: db.goals }); if (error) throw error; }
+    db.pending.up = db.pending.up.filter(id => !up.includes(id));
+    db.pending.del = db.pending.del.filter(id => !del.includes(id));
+    if (goalsDirty) db.pending.goals = false;
+
+    // 2. pull everything from the cloud (paged, 1000 rows at a time)
+    const remote = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('entries').select('id,t,ex,n').order('t').range(from, from + 999);
+      if (error) throw error;
+      remote.push(...data);
+      if (data.length < 1000) break;
+    }
+    const { data: st, error: stErr } = await sb.from('settings').select('goals').maybeSingle();
+    if (stErr) throw stErr;
+
+    // 3. merge: cloud + local not-yet-uploaded, minus local not-yet-deleted
+    const keepLocal = db.entries.filter(e => db.pending.up.includes(e.id));
+    const delSet = new Set(db.pending.del);
+    const ids = new Set(keepLocal.map(e => e.id));
+    db.entries = [...remote.filter(e => !delSet.has(e.id) && !ids.has(e.id)).map(e => ({ ...e, t: Number(e.t) })), ...keepLocal];
+    if (st && st.goals && !db.pending.goals) db.goals = { pushups: 50, squats: 50, ...st.goals };
+    save(); render();
+    setSync('☁ synced', 'ok');
+  } catch (err) {
+    console.error(err);
+    setSync('sync error', 'err'); acctMsg('Sync error: ' + (err.message || err));
+  } finally {
+    syncing = false;
+    if (syncAgain) { syncAgain = false; syncSoon(100); }
+  }
+}
+
+if (sb) {
+  sb.auth.onAuthStateChange((_event, session) => {
+    const was = user && user.id;
+    user = session ? session.user : null;
+    showAcct();
+    if (user && user.id !== was) syncSoon(0);
+  });
+
+  // everything already on this phone gets uploaded to the account on first sign-in
+  function queueLocalForUpload() {
+    const before = new Set(db.pending.up);
+    for (const e of db.entries) if (!before.has(e.id)) db.pending.up.push(e.id);
+    db.pending.goals = db.pending.goals || db.entries.length > 0;
+    save();
+  }
+  function creds() {
+    const email = $('email').value.trim(), password = $('password').value;
+    if (!email || !password) { acctMsg('Enter email and password.'); return null; }
+    if (password.length < 6) { acctMsg('Password must be at least 6 characters.'); return null; }
+    return { email, password };
+  }
+  async function busy(fn) {
+    $('signin').disabled = $('signup').disabled = true;
+    try { await fn(); } finally { $('signin').disabled = $('signup').disabled = false; }
+  }
+  $('signin').onclick = () => busy(async () => {
+    const c = creds(); if (!c) return;
+    acctMsg('Signing in…'); queueLocalForUpload();
+    const { error } = await sb.auth.signInWithPassword(c);
+    if (error) return acctMsg(/confirm/i.test(error.message)
+      ? 'Email not confirmed yet — open the confirmation email first, then sign in.'
+      : 'Sign-in failed: ' + error.message);
+    acctMsg(''); $('password').value = '';
+  });
+  $('signup').onclick = () => busy(async () => {
+    const c = creds(); if (!c) return;
+    acctMsg('Creating account…'); queueLocalForUpload();
+    const { data, error } = await sb.auth.signUp(c);
+    if (error) return acctMsg('Could not create account: ' + error.message);
+    if (data && data.session) { acctMsg(''); $('password').value = ''; }
+    else acctMsg('Account created. Open the confirmation email (the page it opens can be ignored), then come back and tap Sign in.');
+  });
+  $('sync-now').onclick = () => sync();
+  $('signout').onclick = async () => {
+    if (db.pending.up.length || db.pending.del.length) {
+      if (!confirm('Some changes are not synced yet and will be lost. Sign out anyway?')) return;
+    } else if (!confirm('Sign out? Reps will be removed from this phone (they stay in the cloud).')) return;
+    await sb.auth.signOut();
+    db = { goals: { pushups: 50, squats: 50 }, entries: [], pending: emptyPending() }; save(); render();
+  };
+  window.addEventListener('online', () => syncSoon(0));
+}
+
+// Re-render (and sync) when returning to the app, e.g. next day or from another device
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); syncSoon(0); } });
+
+showAcct();
+render();
+</script>
+</body>
+</html>
