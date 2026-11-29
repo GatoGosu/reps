@@ -75,16 +75,15 @@
   .year-wrap { display: flex; flex-direction: column; gap: 10px; }
   .year-card { padding: 14px 10px; }
   .year-card .year-top, .year-card .year-info, .year-card .legend { padding: 0 6px; }
-  .year { display: grid; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-flow: column; gap: 1.6px; }
-  .year i { display: block; aspect-ratio: 1; border-radius: 50%; }
+  /* dot size + gap are whole pixels set from JS (--d, --g) so every dot renders identically */
+  .year { display: grid; grid-template-rows: repeat(7, var(--d, 4px)); grid-template-columns: repeat(var(--cols), var(--d, 4px)); grid-auto-flow: column; gap: var(--g, 2px); justify-content: center; }
+  .year i { display: block; width: var(--d, 4px); height: var(--d, 4px); border-radius: 50%; }
   .year i.x { visibility: hidden; }                 /* outside this year */
   .year i.f { background: #3d404a; }                /* future */
   .year i.m { background: #e9eaee; }                /* missed: no entry */
   .year i.p { background: var(--push); }
   .year i.s { background: var(--squat); }
   .year i.b { background: linear-gradient(90deg, var(--push) 50%, var(--squat) 50%); }
-  .year i.t { box-shadow: 0 0 0 1px var(--card), 0 0 0 2px var(--text); }  /* today */
-  .year i.sel { box-shadow: 0 0 0 1px var(--card), 0 0 0 2px var(--muted); }
   .year-info { font-size: 13px; color: var(--muted); margin-top: 12px; min-height: 1.3em; }
   .legend .dot { border-radius: 50%; }
 
@@ -284,7 +283,11 @@ function streak(byDay) {
   return n;
 }
 
-let selDay = null;
+let selDay = null, lastYearW = 0;
+window.addEventListener('resize', () => {
+  const w = document.getElementById('year').clientWidth;
+  if (w && w !== lastYearW) { lastYearW = w; render(); }
+});
 function renderYear(byDay) {
   const now = new Date(), y = now.getFullYear(), tk = todayKey();
   const start = new Date(y, 0, 1);
@@ -301,12 +304,15 @@ function renderYear(byDay) {
     else if (v && v.squats) c = 's';
     else c = 'm';
     if (c === 'b' || c === 'p' || c === 's') active++;
-    if (k === tk) c += ' t';
-    if (k === selDay) c += ' sel';
     cells.push(c === 'x' ? '<i class="x"></i>' : `<i class="${c}" data-k="${k}"></i>`);
   }
   // one block: a column per week, sized to fill the card width
-  document.getElementById('year').innerHTML = `<div class="year" style="--cols:${cells.length / 7}">${cells.join('')}</div>`;
+  const wrap = document.getElementById('year'), cols = cells.length / 7;
+  // biggest whole-pixel dot (gap ≈ 40% of dot, min 1px) that fits the card width
+  const W = wrap.clientWidth || 320;
+  let d = 3, g = 1;
+  for (let s = 12; s >= 3; s--) { const gs = Math.max(1, Math.round(s * 0.4)); if (cols * s + (cols - 1) * gs <= W) { d = s; g = gs; break; } }
+  wrap.innerHTML = `<div class="year" style="--cols:${cols};--d:${d}px;--g:${g}px">${cells.join('')}</div>`;
   document.getElementById('year-title').textContent = y;
   document.getElementById('year-active').textContent = `${active} active day${active === 1 ? '' : 's'}`;
 }
