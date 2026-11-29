@@ -73,7 +73,9 @@
   .year-top b { font-size: 17px; }
   .year-top span { color: var(--muted); font-size: 13px; }
   .year-wrap { display: flex; flex-direction: column; gap: 10px; }
-  .year { display: grid; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--cols), 1fr); grid-auto-flow: column; gap: 3.5px; }
+  .year-card { padding: 14px 10px; }
+  .year-card .year-top, .year-card .year-info, .year-card .legend { padding: 0 6px; }
+  .year { display: grid; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-flow: column; gap: 1.6px; }
   .year i { display: block; aspect-ratio: 1; border-radius: 50%; }
   .year i.x { visibility: hidden; }                 /* outside this year */
   .year i.f { background: #3d404a; }                /* future */
@@ -81,8 +83,8 @@
   .year i.p { background: var(--push); }
   .year i.s { background: var(--squat); }
   .year i.b { background: linear-gradient(90deg, var(--push) 50%, var(--squat) 50%); }
-  .year i.t { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--text); }  /* today */
-  .year i.sel { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--muted); }
+  .year i.t { box-shadow: 0 0 0 1px var(--card), 0 0 0 2px var(--text); }  /* today */
+  .year i.sel { box-shadow: 0 0 0 1px var(--card), 0 0 0 2px var(--muted); }
   .year-info { font-size: 13px; color: var(--muted); margin-top: 12px; min-height: 1.3em; }
   .legend .dot { border-radius: 50%; }
 
@@ -175,7 +177,7 @@
 </div>
 
 <h2>Year overview</h2>
-<div class="card">
+<div class="card year-card">
   <div class="year-top"><b id="year-title"></b><span id="year-active"></span></div>
   <div class="year-wrap" id="year"></div>
   <div class="year-info" id="year-info">Tap a dot to see that day.</div>
@@ -303,12 +305,8 @@ function renderYear(byDay) {
     if (k === selDay) c += ' sel';
     cells.push(c === 'x' ? '<i class="x"></i>' : `<i class="${c}" data-k="${k}"></i>`);
   }
-  // two half-year blocks so dots are big enough on a phone; split at the week containing Jul 1
-  const jul1 = new Date(y, 6, 1);
-  const split = Math.floor((jul1 - start) / 864e5 / 7) * 7;
-  const half = (arr, n) => `<div class="year-half"><div class="year" style="--cols:${n}">${arr.join('')}</div></div>`;
-  const cols = Math.max(split / 7, (cells.length - split) / 7);
-  document.getElementById('year').innerHTML = half(cells.slice(0, split), cols) + half(cells.slice(split), cols);
+  // one block: a column per week, sized to fill the card width
+  document.getElementById('year').innerHTML = `<div class="year" style="--cols:${cells.length / 7}">${cells.join('')}</div>`;
   document.getElementById('year-title').textContent = y;
   document.getElementById('year-active').textContent = `${active} active day${active === 1 ? '' : 's'}`;
 }
