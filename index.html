@@ -19,8 +19,8 @@
     --card2: #22252e;
     --text: #f2f3f5;
     --muted: #8b8f9a;
-    --push: #ff7a45;
-    --squat: #4cc2ff;
+    --push: #4cc2ff;
+    --squat: #ff7a45;
     --ok: #46d17a;
     --danger: #ff5c5c;
     --radius: 18px;
@@ -57,10 +57,10 @@
   .btns button:active { transform: scale(.94); }
   .push .count, .push .accent { color: var(--push); }
   .push .bar > i { background: var(--push); }
-  .push .btns button.main { background: var(--push); color: #1a0d06; }
+  .push .btns button.main { background: var(--push); color: #04141d; }
   .squat .count, .squat .accent { color: var(--squat); }
   .squat .bar > i { background: var(--squat); }
-  .squat .btns button.main { background: var(--squat); color: #04141d; }
+  .squat .btns button.main { background: var(--squat); color: #1a0d06; }
   .done-badge { color: var(--ok); font-size: 13px; font-weight: 600; margin-left: 6px; }
 
   h2 { font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; margin: 22px 4px 8px; }
@@ -74,6 +74,24 @@
   .day.today span { color: var(--text); font-weight: 700; }
   .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 12px; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* Year overview: one dot per day, columns = weeks, rows = Mon..Sun */
+  .year-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .year-top b { font-size: 17px; }
+  .year-top span { color: var(--muted); font-size: 13px; }
+  .year-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .year { display: grid; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--cols), 1fr); grid-auto-flow: column; gap: 3.5px; }
+  .year i { display: block; aspect-ratio: 1; border-radius: 50%; }
+  .year i.x { visibility: hidden; }                 /* outside this year */
+  .year i.f { background: #3d404a; }                /* future */
+  .year i.m { background: #e9eaee; }                /* missed: no entry */
+  .year i.p { background: var(--push); }
+  .year i.s { background: var(--squat); }
+  .year i.b { background: linear-gradient(90deg, var(--push) 50%, var(--squat) 50%); }
+  .year i.t { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--text); }  /* today */
+  .year i.sel { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--muted); }
+  .year-info { font-size: 13px; color: var(--muted); margin-top: 12px; min-height: 1.3em; }
+  .legend .dot { border-radius: 50%; }
 
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat { background: var(--card2); border-radius: 14px; padding: 12px; }
@@ -95,7 +113,7 @@
     box-shadow: 0 8px 30px rgba(0,0,0,.4); transition: transform .25s ease; font-size: 15px; white-space: nowrap; z-index: 10;
   }
   .toast.show { transform: translate(-50%, 0); }
-  .toast button { background: none; color: var(--squat); font-weight: 600; }
+  .toast button { background: none; color: var(--push); font-weight: 600; }
 
   dialog { background: var(--card); color: var(--text); border: 0; border-radius: var(--radius); padding: 20px; width: min(320px, 90vw); }
   dialog::backdrop { background: rgba(0,0,0,.6); }
@@ -109,7 +127,7 @@
   .sync.err { color: var(--danger); }
   .acct p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
   .acct input { width: 100%; background: var(--card2); color: var(--text); border: 0; border-radius: 12px; padding: 12px; font: inherit; margin-bottom: 8px; -webkit-user-select: text; user-select: text; }
-  .acct button { width: 100%; background: var(--squat); color: #04141d; border-radius: 12px; padding: 12px; font-weight: 600; margin-bottom: 8px; }
+  .acct button { width: 100%; background: var(--push); color: #04141d; border-radius: 12px; padding: 12px; font-weight: 600; margin-bottom: 8px; }
   .acct button.sec { background: var(--card2); color: var(--text); font-weight: 500; }
   .acct .msg { font-size: 13px; color: var(--muted); min-height: 1em; }
 </style>
@@ -130,6 +148,19 @@
 <div class="card">
   <div class="chart" id="chart"></div>
   <div class="legend"><span><i style="background:var(--push)"></i>Pushups</span><span><i style="background:var(--squat)"></i>Squats</span></div>
+</div>
+
+<h2>Year overview</h2>
+<div class="card">
+  <div class="year-top"><b id="year-title"></b><span id="year-active"></span></div>
+  <div class="year-wrap" id="year"></div>
+  <div class="year-info" id="year-info">Tap a dot to see that day.</div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--push)"></i>Pushups</span>
+    <span><i class="dot" style="background:var(--squat)"></i>Squats</span>
+    <span><i class="dot" style="background:linear-gradient(90deg,var(--push) 50%,var(--squat) 50%)"></i>Both</span>
+    <span><i class="dot" style="background:#e9eaee"></i>Missed</span>
+  </div>
 </div>
 
 <h2>Stats</h2>
@@ -215,6 +246,49 @@ function streak(byDay) {
   return n;
 }
 
+let selDay = null;
+function renderYear(byDay) {
+  const now = new Date(), y = now.getFullYear(), tk = todayKey();
+  const start = new Date(y, 0, 1);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));   // back to Monday
+  const end = new Date(y, 11, 31);
+  const cells = []; let active = 0;
+  for (const d = new Date(start); d <= end || (d.getDay() + 6) % 7 !== 0; d.setDate(d.getDate() + 1)) {
+    const k = dayKey(d), v = byDay[k];
+    let c;
+    if (d.getFullYear() !== y) c = 'x';
+    else if (k > tk) c = 'f';
+    else if (v && v.pushups && v.squats) c = 'b';
+    else if (v && v.pushups) c = 'p';
+    else if (v && v.squats) c = 's';
+    else c = 'm';
+    if (c === 'b' || c === 'p' || c === 's') active++;
+    if (k === tk) c += ' t';
+    if (k === selDay) c += ' sel';
+    cells.push(c === 'x' ? '<i class="x"></i>' : `<i class="${c}" data-k="${k}"></i>`);
+  }
+  // two half-year blocks so dots are big enough on a phone; split at the week containing Jul 1
+  const jul1 = new Date(y, 6, 1);
+  const split = Math.floor((jul1 - start) / 864e5 / 7) * 7;
+  const half = (arr, n) => `<div class="year-half"><div class="year" style="--cols:${n}">${arr.join('')}</div></div>`;
+  const cols = Math.max(split / 7, (cells.length - split) / 7);
+  document.getElementById('year').innerHTML = half(cells.slice(0, split), cols) + half(cells.slice(split), cols);
+  document.getElementById('year-title').textContent = y;
+  document.getElementById('year-active').textContent = `${active} active day${active === 1 ? '' : 's'}`;
+}
+document.getElementById('year').addEventListener('click', (ev) => {
+  const k = ev.target.dataset && ev.target.dataset.k; if (!k) return;
+  selDay = k;
+  const [yy, mm, dd] = k.split('-').map(Number);
+  const label = new Date(yy, mm - 1, dd).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const v = totalsByDay()[k];
+  const parts = [];
+  if (v && v.pushups) parts.push(`${v.pushups} pushups`);
+  if (v && v.squats) parts.push(`${v.squats} squats`);
+  document.getElementById('year-info').textContent = `${label} — ${parts.length ? parts.join(' · ') : (k > todayKey() ? 'upcoming' : 'no reps')}`;
+  render();
+});
+
 let lastAdded = null, toastTimer = null;
 function add(ex, n) {
   n = Math.round(Number(n));
@@ -268,6 +342,8 @@ function render() {
         <button data-ex="${x.id}" data-n="custom">#</button>
       </div></div>`;
   }).join('');
+
+  renderYear(byDay);
 
   // 7-day chart
   const days = [];
