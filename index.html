@@ -120,7 +120,7 @@
   .fab-icon { width: 40px; height: 40px; display: block; pointer-events: none; color: #fff; }
   .fab-icon path { fill: currentColor; }   /* solid white figure */
   .fab-icon.wide { width: 44px; height: 44px; }
-  .fab.s .fab-icon { transform: translateX(4px); }   /* squat figure: nudge right */
+  .fab.s .fab-icon { transform: translateX(2px); }   /* squat figure: nudge right */
 
   /* Bottom sheet */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 30; }
@@ -140,11 +140,19 @@
     font: 700 56px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums;
     background: var(--card2); border: 2px solid var(--accent); border-radius: 16px;
   }
+  .num { border-color: transparent; cursor: text; transition: border-color .15s; }
+  .sheet.typing .num { border-color: var(--accent); }
   .num.empty .val { color: #4a4e5a; }
-  .num .caret { width: 3px; height: 52px; margin-left: 4px; border-radius: 2px; background: var(--accent); animation: blink 1s steps(1) infinite; }
+  .num .val { border-radius: 8px; padding: 0 4px; }
+  .sheet.typing .num.fresh:not(.empty) .val { background: color-mix(in srgb, var(--accent) 35%, transparent); }  /* "selected": next digit replaces */
+  .num .caret { display: none; width: 3px; height: 52px; margin-left: 4px; border-radius: 2px; background: var(--accent); animation: blink 1s steps(1) infinite; }
+  .sheet.typing .num .caret { display: block; }
   @keyframes blink { 50% { opacity: 0; } }
-  /* custom keypad */
-  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  /* custom keypad: hidden until the number field is tapped */
+  .pad-wrap { display: grid; grid-template-rows: 0fr; margin-top: 0; transition: grid-template-rows .25s cubic-bezier(.2,.8,.2,1), margin-top .25s; }
+  .sheet.typing .pad-wrap { grid-template-rows: 1fr; margin-top: 8px; }
+  .pad-wrap > .pad { overflow: hidden; min-height: 0; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .pad button { height: 54px; border-radius: 14px; background: #2b2e38; font-size: 26px; font-weight: 500; transition: transform .06s, background .1s; }
   .pad button:active { transform: scale(.95); background: #3a3e4a; }
   .pad .fn { background: transparent; color: var(--muted); font-size: 20px; }
@@ -243,12 +251,12 @@
     <button data-q="10">+10</button>
     <button class="ok" id="sheet-ok" aria-label="Save">✓</button>
   </div>
-  <div class="pad" id="pad">
+  <div class="pad-wrap"><div class="pad" id="pad">
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
     <button data-k="C" class="fn" aria-label="Clear">C</button><button data-k="0">0</button><button data-k="B" class="fn" aria-label="Delete">⌫</button>
-  </div>
+  </div></div>
 </div>
 
 <script>
@@ -488,11 +496,19 @@ const sheet = document.getElementById('sheet'), sheetBg = document.getElementByI
 const sheetN = document.getElementById('sheet-n'), sheetOk = document.getElementById('sheet-ok');
 let sheetEx = null, sheetStr = '';                 // the number being entered, as digits
 const sheetVal = () => parseInt(sheetStr, 10) || 0;
+let fresh = false;                                 // keypad just opened: next digit replaces the number
 function sheetSync() {
   sheetN.querySelector('.val').textContent = sheetStr || '0';
   sheetN.classList.toggle('empty', !sheetStr);
+  sheetN.classList.toggle('fresh', fresh);
   sheetOk.disabled = sheetVal() < 1;
 }
+function showPad(on) {
+  sheet.classList.toggle('typing', on);
+  fresh = on; sheetSync();
+}
+// tap the number to open the keypad, tap again to hide it
+sheetN.addEventListener('click', () => showPad(!sheet.classList.contains('typing')));
 function setSheet(n) { sheetStr = n > 0 ? String(Math.min(9999, n)) : ''; sheetSync(); }
 
 function openSheet(ex) {
@@ -500,7 +516,7 @@ function openSheet(ex) {
   const x = EX.find(e => e.id === ex);
   sheet.className = 'sheet ' + x.cls;
   document.getElementById('sheet-title').textContent = 'Add ' + x.name.toLowerCase();
-  setSheet(0);
+  fresh = false; setSheet(0);                      // keypad starts hidden (className reset drops "typing")
   requestAnimationFrame(() => { sheet.classList.add('open'); sheetBg.classList.add('open'); });
   document.getElementById('fabs').classList.add('hide');
 }
@@ -509,9 +525,14 @@ function closeSheet() {
   document.getElementById('fabs').classList.remove('hide');
 }
 function padKey(k) {
+  if ((/^\d$/.test(k) || k === 'B') && fresh) {     // number is "selected": a digit replaces it, ⌫ clears it
+    sheetStr = ''; if (k === 'B') { fresh = false; return sheetSync(); }
+  }
+  fresh = false;
   if (k === 'C') setSheet(0);
   else if (k === 'B') { sheetStr = sheetStr.slice(0, -1); sheetSync(); }
   else if (/^\d$/.test(k) && sheetStr.length < 4 && !(k === '0' && !sheetStr)) { sheetStr += k; sheetSync(); }
+  else sheetSync();
 }
 document.getElementById('pad').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-k]'); if (b) padKey(b.dataset.k);
@@ -534,7 +555,7 @@ document.getElementById('sheet-grab').addEventListener('click', closeSheet);
 // quick buttons add to the number in the field (tap +10 twice = 20)
 sheet.querySelector('.quick').addEventListener('click', (ev) => {
   const q = ev.target.closest('[data-q]'); if (!q) return;
-  setSheet(sheetVal() + Number(q.dataset.q));
+  fresh = false; setSheet(sheetVal() + Number(q.dataset.q));
 });
 sheetOk.addEventListener('click', () => {
   const n = sheetVal(); if (n < 1) return;
