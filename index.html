@@ -403,7 +403,14 @@ function render() {
     <div class="stat"><div class="k">Pushups · 7 days</div><div class="v accent" style="color:var(--push)">${week.pushups}</div></div>
     <div class="stat"><div class="k">Squats · 7 days</div><div class="v" style="color:var(--squat)">${week.squats}</div></div>
     <div class="stat"><div class="k">Pushups · all time</div><div class="v">${all.pushups} <small>best day ${best('pushups')}</small></div></div>
-    <div class="stat"><div class="k">Squats · all time</div><div class="v">${all.squats} <small>best day ${best('squats')}</small></div></div>`;
+    <div class="stat"><div class="k">Squats · all time</div><div class="v">${all.squats} <small>best day ${best('squats')}</small></div></div>
+    ${['pushups', 'squats'].map(ex => {
+      // one entry = one set; record = biggest single entry (earliest one wins a tie)
+      const r = db.entries.filter(e => e.ex === ex).reduce((m, e) => (!m || e.n > m.n ? e : m), null);
+      const when = r ? new Date(r.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      return `<div class="stat"><div class="k">${ex === 'pushups' ? 'Pushups' : 'Squats'} · record set</div>
+        <div class="v" style="color:var(--${ex === 'pushups' ? 'push' : 'squat'})">${r ? r.n : '–'} <small>${when}</small></div></div>`;
+    }).join('')}`;
 
   // Today's log
   const tk = todayKey();
