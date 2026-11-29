@@ -29,7 +29,7 @@
   html, body { margin: 0; background: var(--bg); color: var(--text); }
   body {
     font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 170px); /* room for the floating buttons */
     max-width: 520px; margin: 0 auto;
     -webkit-user-select: none; user-select: none;
     touch-action: manipulation;
@@ -44,24 +44,11 @@
   .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
   .ex-top { display: flex; justify-content: space-between; align-items: baseline; }
   .ex-name { font-weight: 600; font-size: 17px; }
-  .ex-goal { color: var(--muted); font-size: 14px; }
-  .count { font-size: 64px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
-  .count small { font-size: 18px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
-  .bar { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
-  .bar > i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .25s ease; }
-  .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .btns button {
-    background: var(--card2); border-radius: 14px; height: 56px; font-size: 20px; font-weight: 600;
-    transition: transform .08s ease, background .15s;
-  }
-  .btns button:active { transform: scale(.94); }
+  #cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  #cards .card { margin-bottom: 0; }
+  .count { font-size: 56px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
   .push .count, .push .accent { color: var(--push); }
-  .push .bar > i { background: var(--push); }
-  .push .btns button.main { background: var(--push); color: #04141d; }
   .squat .count, .squat .accent { color: var(--squat); }
-  .squat .bar > i { background: var(--squat); }
-  .squat .btns button.main { background: var(--squat); color: #1a0d06; }
-  .done-badge { color: var(--ok); font-size: 13px; font-weight: 600; margin-left: 6px; }
 
   h2 { font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; margin: 22px 4px 8px; }
   /* 7-day chart: y-axis on the left, two bars per day (pushups | squats) */
@@ -114,19 +101,50 @@
 
 
   .toast {
-    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translate(-50%, 140%);
+    position: fixed; left: 16px; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateY(180%);
     background: #2c2f39; padding: 12px 14px 12px 18px; border-radius: 14px; display: flex; gap: 16px; align-items: center;
     box-shadow: 0 8px 30px rgba(0,0,0,.4); transition: transform .25s ease; font-size: 15px; white-space: nowrap; z-index: 10;
   }
-  .toast.show { transform: translate(-50%, 0); }
+  .toast.show { transform: translateY(0); }
   .toast button { background: none; color: var(--push); font-weight: 600; }
 
-  dialog { background: var(--card); color: var(--text); border: 0; border-radius: var(--radius); padding: 20px; width: min(320px, 90vw); }
-  dialog::backdrop { background: rgba(0,0,0,.6); }
-  dialog input { width: 100%; font-size: 32px; text-align: center; background: var(--card2); color: var(--text); border: 0; border-radius: 12px; padding: 12px; margin: 12px 0; -webkit-user-select: text; user-select: text; }
-  dialog .dbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  dialog .dbtns button { background: var(--card2); border-radius: 12px; padding: 12px; font-weight: 600; }
-  dialog .dbtns .go { background: var(--ok); color: #05210f; }
+  /* Floating action buttons (bottom right) */
+  .fabs { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 14px; z-index: 20; transition: opacity .2s, transform .2s; }
+  .fabs.hide { opacity: 0; transform: scale(.8); pointer-events: none; }
+  .fab { width: 60px; height: 60px; border-radius: 50%; font-size: 24px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.45); transition: transform .08s; }
+  .fab:active { transform: scale(.92); }
+  .fab.p { background: var(--push); color: #04141d; }
+  .fab.s { background: var(--squat); color: #1a0d06; }
+
+  /* Bottom sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 30; }
+  .sheet-bg.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 520px; margin: 0 auto;
+    background: var(--card); border-radius: 22px 22px 0 0; padding: 10px 16px calc(env(safe-area-inset-bottom) + 16px);
+    transform: translateY(110%); transition: transform .28s cubic-bezier(.2,.8,.2,1), bottom .18s ease;
+    box-shadow: 0 -10px 40px rgba(0,0,0,.5);
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet.kb { padding-bottom: 12px; }   /* keyboard open: no home-indicator gap needed */
+  .grab { width: 40px; height: 5px; border-radius: 99px; background: #3d404a; margin: 0 auto 12px; }
+  .sheet-title { font-weight: 700; font-size: 17px; margin-bottom: 10px; }
+  .sheet input {
+    width: 100%; font: 700 56px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; text-align: center; letter-spacing: -1px;
+    background: var(--card2); color: var(--text); border: 2px solid transparent; border-radius: 16px; padding: 14px 10px; margin-bottom: 12px;
+    font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; outline: none; caret-color: var(--accent);
+  }
+  .sheet input:focus { border-color: var(--accent); }
+  .sheet input::placeholder { color: #4a4e5a; }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .quick button { height: 60px; border-radius: 14px; background: var(--card2); font-size: 20px; font-weight: 700; transition: transform .08s; }
+  .quick button:active { transform: scale(.94); }
+  .quick .ok { background: var(--accent); color: var(--accent-ink); font-size: 26px; }
+  .quick .ok:disabled { opacity: .35; }
+  .sheet.push { --accent: var(--push); --accent-ink: #04141d; }
+  .sheet.squat { --accent: var(--squat); --accent-ink: #1a0d06; }
+  .sheet.push .sheet-title { color: var(--push); }
+  .sheet.squat .sheet-title { color: var(--squat); }
 
   .sync { display: inline-block; font-size: 12px; color: var(--muted); background: var(--card); border-radius: 99px; padding: 3px 9px; margin-top: 6px; }
   .sync.ok { color: var(--ok); }
@@ -196,11 +214,23 @@
 
 <div class="toast" id="toast"><span id="toast-msg"></span><button id="undo">Undo</button></div>
 
-<dialog id="custom">
-  <div id="custom-title" style="font-weight:600"></div>
-  <input id="custom-n" type="number" inputmode="numeric" min="1" placeholder="0">
-  <div class="dbtns"><button id="custom-cancel">Cancel</button><button class="go" id="custom-ok">Add</button></div>
-</dialog>
+<div class="fabs" id="fabs">
+  <button class="fab p" data-open="pushups" aria-label="Add pushups">P</button>
+  <button class="fab s" data-open="squats" aria-label="Add squats">S</button>
+</div>
+
+<div class="sheet-bg" id="sheet-bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="grab" id="sheet-grab"></div>
+  <div class="sheet-title" id="sheet-title"></div>
+  <input id="sheet-n" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" maxlength="4">
+  <div class="quick">
+    <button data-q="1">+1</button>
+    <button data-q="5">+5</button>
+    <button data-q="10">+10</button>
+    <button class="ok" id="sheet-ok" aria-label="Save">✓</button>
+  </div>
+</div>
 
 <script>
 // ── Supabase config: paste from Supabase → Project Settings → API ──────────
@@ -337,13 +367,7 @@ function render() {
     const c = today[x.id];
     return `<div class="card ${x.cls}">
       <div class="ex-top"><span class="ex-name">${x.name}</span></div>
-      <div class="count">${c}</div>
-      <div class="btns">
-        <button data-ex="${x.id}" data-n="1">+1</button>
-        <button data-ex="${x.id}" data-n="5">+5</button>
-        <button data-ex="${x.id}" data-n="10" class="main">+10</button>
-        <button data-ex="${x.id}" data-n="custom">#</button>
-      </div></div>`;
+      <div class="count">${c}</div></div>`;
   }).join('');
 
   renderYear(byDay);
@@ -388,20 +412,62 @@ function render() {
 }
 
 // Events
-const dlg = document.getElementById('custom');
-let customEx = null;
-document.getElementById('cards').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button[data-ex]'); if (!b) return;
-  if (b.dataset.n === 'custom') {
-    customEx = b.dataset.ex;
-    document.getElementById('custom-title').textContent = 'Add ' + EX.find(x => x.id === customEx).name.toLowerCase();
-    const inp = document.getElementById('custom-n'); inp.value = '';
-    dlg.showModal(); setTimeout(() => inp.focus(), 50);
-  } else add(b.dataset.ex, b.dataset.n);
+// ── FABs + bottom sheet ──────────────────────────────────────────────────────
+const sheet = document.getElementById('sheet'), sheetBg = document.getElementById('sheet-bg');
+const sheetN = document.getElementById('sheet-n'), sheetOk = document.getElementById('sheet-ok');
+let sheetEx = null;
+const sheetVal = () => parseInt(sheetN.value.replace(/\D/g, ''), 10) || 0;
+const sheetSync = () => { sheetOk.disabled = sheetVal() < 1; };
+
+function openSheet(ex) {
+  sheetEx = ex;
+  const x = EX.find(e => e.id === ex);
+  sheet.className = 'sheet ' + x.cls;
+  document.getElementById('sheet-title').textContent = 'Add ' + x.name.toLowerCase();
+  sheetN.value = ''; sheetSync();
+  requestAnimationFrame(() => { sheet.classList.add('open'); sheetBg.classList.add('open'); });
+  document.getElementById('fabs').classList.add('hide');
+}
+function closeSheet() {
+  sheetN.blur();
+  sheet.classList.remove('open', 'kb'); sheetBg.classList.remove('open');
+  sheet.style.bottom = '0px';
+  document.getElementById('fabs').classList.remove('hide');
+}
+document.getElementById('fabs').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-open]'); if (b) openSheet(b.dataset.open);
 });
-document.getElementById('custom-ok').onclick = () => { add(customEx, document.getElementById('custom-n').value); dlg.close(); };
-document.getElementById('custom-cancel').onclick = () => dlg.close();
-document.getElementById('custom-n').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('custom-ok').click(); });
+sheetBg.addEventListener('click', closeSheet);
+document.getElementById('sheet-grab').addEventListener('click', closeSheet);
+// quick buttons add to the number in the field (tap +10 twice = 20)
+sheet.querySelector('.quick').addEventListener('click', (ev) => {
+  const q = ev.target.closest('[data-q]'); if (!q) return;
+  sheetN.value = Math.min(9999, sheetVal() + Number(q.dataset.q)); sheetSync();
+});
+sheetN.addEventListener('input', () => { sheetN.value = sheetN.value.replace(/\D/g, '').slice(0, 4); sheetSync(); });
+sheetN.addEventListener('focus', () => setTimeout(() => sheetN.select(), 0));
+sheetN.addEventListener('keydown', (e) => { if (e.key === 'Enter') sheetOk.click(); if (e.key === 'Escape') closeSheet(); });
+// keep the input focused (keyboard up) when tapping quick buttons while typing
+sheet.querySelector('.quick').addEventListener('mousedown', (e) => { if (document.activeElement === sheetN) e.preventDefault(); });
+sheet.querySelector('.quick').addEventListener('touchstart', (e) => {
+  if (document.activeElement === sheetN && e.target.closest('button')) { e.preventDefault(); e.target.closest('button').click(); }
+}, { passive: false });
+sheetOk.addEventListener('click', () => {
+  const n = sheetVal(); if (n < 1) return;
+  add(sheetEx, n); closeSheet();
+});
+// lift the sheet above the on-screen keyboard (iOS keeps fixed elements behind it otherwise)
+function placeSheet() {
+  const vv = window.visualViewport; if (!vv || !sheet.classList.contains('open')) return;
+  const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  sheet.style.bottom = kb + 'px';
+  sheet.classList.toggle('kb', kb > 80);
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', placeSheet);
+  visualViewport.addEventListener('scroll', placeSheet);
+}
+sheetN.addEventListener('blur', () => setTimeout(placeSheet, 50));
 
 document.getElementById('log').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-del]'); if (!b) return;
