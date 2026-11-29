@@ -88,11 +88,6 @@
   .log .del { background: none; color: var(--muted); font-size: 20px; padding: 0 6px; }
   .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 8px; }
 
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
-  .row input { width: 90px; background: var(--card2); color: var(--text); border: 0; border-radius: 10px; padding: 10px; font: inherit; text-align: right; -webkit-user-select: text; user-select: text; }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .actions button, .actions label { background: var(--card2); border-radius: 12px; padding: 12px; text-align: center; font-size: 15px; display: block; }
-  .actions .danger { color: var(--danger); grid-column: span 2; }
 
   .toast {
     position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translate(-50%, 140%);
@@ -160,17 +155,6 @@
     <button class="sec" id="signout">Sign out</button>
   </div>
   <div class="msg" id="acct-msg"></div>
-</div>
-
-<h2>Settings</h2>
-<div class="card">
-  <div class="row"><span>Daily pushup goal</span><input id="goal-pushups" type="number" inputmode="numeric" min="0"></div>
-  <div class="row"><span>Daily squat goal</span><input id="goal-squats" type="number" inputmode="numeric" min="0"></div>
-  <div class="actions">
-    <button id="export">Export backup</button>
-    <label>Import backup<input id="import" type="file" accept="application/json,.json" hidden></label>
-    <button class="danger" id="reset">Delete all data</button>
-  </div>
 </div>
 
 <div class="toast" id="toast"><span id="toast-msg"></span><button id="undo">Undo</button></div>
@@ -316,8 +300,6 @@ function render() {
       <button class="del" data-del="${e.id}" aria-label="Delete">×</button></li>`).join('')
     : '<li class="empty">Nothing yet today. Drop and give me ten.</li>';
 
-  document.getElementById('goal-pushups').value = db.goals.pushups;
-  document.getElementById('goal-squats').value = db.goals.squats;
 }
 
 // Events
@@ -340,44 +322,6 @@ document.getElementById('log').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-del]'); if (!b) return;
   if (confirm('Delete this set?')) remove(b.dataset.del);
 });
-
-for (const ex of ['pushups', 'squats']) {
-  document.getElementById('goal-' + ex).addEventListener('change', (e) => {
-    db.goals[ex] = Math.max(0, Math.round(Number(e.target.value) || 0)); db.pending.goals = true; save(); render(); syncSoon();
-  });
-}
-
-document.getElementById('export').onclick = async () => {
-  const json = JSON.stringify(db, null, 1);
-  const name = `reps-backup-${todayKey()}.json`;
-  const file = new File([json], name, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
-};
-document.getElementById('import').addEventListener('change', async (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  try {
-    const d = JSON.parse(await f.text());
-    if (!Array.isArray(d.entries)) throw new Error('not a backup file');
-    if (!confirm(`Add ${d.entries.length} sets from backup? (Sets already here are kept, duplicates skipped.)`)) return;
-    const have = new Set(db.entries.map(x => x.id));
-    for (const x of d.entries) if (x && x.id && !have.has(x.id) && (x.ex === 'pushups' || x.ex === 'squats') && x.n > 0) {
-      db.entries.push({ id: String(x.id), t: Number(x.t), ex: x.ex, n: Math.round(x.n) });
-      db.pending.up.push(String(x.id));
-    }
-    if (d.goals) { db.goals = { ...db.goals, ...d.goals }; db.pending.goals = true; }
-    save(); render(); syncSoon();
-  } catch (err) { alert('Import failed: ' + err.message); }
-  e.target.value = '';
-});
-document.getElementById('reset').onclick = () => {
-  if (confirm('Delete ALL data, also from the cloud if signed in? This cannot be undone.') && confirm('Really sure?')) {
-    for (const e of db.entries) if (!db.pending.up.includes(e.id)) db.pending.del.push(e.id);
-    db.entries = []; db.pending.up = []; save(); render(); syncSoon();
-  }
-};
 
 // ── Cloud sync (Supabase) ───────────────────────────────────────────────────
 const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
