@@ -45,7 +45,7 @@
   .ex-top { display: flex; justify-content: space-between; align-items: baseline; }
   .ex-name { font-weight: 600; font-size: 17px; }
   .ex-goal { color: var(--muted); font-size: 14px; }
-  .count { font-size: 64px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 8px 0 10px; font-variant-numeric: tabular-nums; }
+  .count { font-size: 64px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
   .count small { font-size: 18px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
   .bar { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
   .bar > i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .25s ease; }
@@ -334,13 +334,10 @@ function render() {
 
   // Exercise cards
   document.getElementById('cards').innerHTML = EX.map(x => {
-    const c = today[x.id], g = db.goals[x.id] || 0;
-    const pct = g ? Math.min(100, c / g * 100) : 0;
+    const c = today[x.id];
     return `<div class="card ${x.cls}">
-      <div class="ex-top"><span class="ex-name">${x.name}${g && c >= g ? '<span class="done-badge">✓ goal</span>' : ''}</span>
-      <span class="ex-goal">${g ? `goal ${g}` : ''}</span></div>
-      <div class="count">${c}${g ? ` <small>/ ${g}</small>` : ''}</div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="ex-top"><span class="ex-name">${x.name}</span></div>
+      <div class="count">${c}</div>
       <div class="btns">
         <button data-ex="${x.id}" data-n="1">+1</button>
         <button data-ex="${x.id}" data-n="5">+5</button>
