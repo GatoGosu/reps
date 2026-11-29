@@ -1,9 +1,11 @@
 // Convert a (simple) Lordicon Lottie JSON into a self-contained animated SVG using SMIL.
 // Supports: shape layers inside one precomp, groups with animated/static paths ("sh"),
 // stroke ("st") with Lordicon class names, group transforms with position only.
-// Usage: node build-lottie.js input.json output.svg [restSeconds]
+// Usage: node build-lottie.js input.json output.svg [restSeconds] [skipLayers]
+//   skipLayers: comma-separated layer names to leave out, e.g. "Floor"
 const fs = require('fs');
-const [, , inFile, outFile, restArg] = process.argv;
+const [, , inFile, outFile, restArg, skipArg] = process.argv;
+const skip = new Set((skipArg || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
 const L = JSON.parse(fs.readFileSync(inFile, 'utf8'));
 const fr = L.fr;
 const rest = Number(restArg ?? 1);                 // pause after each play, like Lordicon's "wait 1000"
@@ -32,7 +34,7 @@ function shapeD(sh, dx, dy) {
 
 const out = [];
 for (const layer of [...comp].reverse()) {         // Lottie: first layer is on top → draw last
-  if (layer.ty !== 4) continue;
+  if (layer.ty !== 4 || skip.has(layer.nm.toLowerCase())) continue;
   const lp = val(layer.ks.p), la = val(layer.ks.a);
   const ldx = lp[0] - la[0], ldy = lp[1] - la[1];
   for (const g of [...layer.shapes].reverse()) {
